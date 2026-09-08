@@ -1,0 +1,17 @@
+.product-card {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+}
+
+.product-card.disabled {
+    opacity: 0.4;
+    background-color: #2a313a;
+    cursor: not-allowed;
+    filter: grayscale(100%);
+}
+
+.product-card.selected {
+    border-color: #2ec4b6;
+    background-color: #133a36;
+}

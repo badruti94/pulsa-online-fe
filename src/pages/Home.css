@@ -1,0 +1,10 @@
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2rem;
+}
+
+.product-grid article {
+    margin-bottom: 0;
+    cursor: pointer;
+}
