@@ -66,8 +66,6 @@ function OrderDetail() {
     <Layout>
 
       <h3 style={{ textAlign: 'center' }}>Detail Pesanan</h3>
-
-
       <table style={{ maxWidth: '700px', marginTop: '4em' }}>
         <tbody>
           <tr>
@@ -105,13 +103,20 @@ function OrderDetail() {
 
         {
           (() => {
-            if (statusData?.paymentStatus !== 'completed') {
-              return <QrCode order={order} />
-            } else if (statusData?.paymentStatus === 'completed' && statusData?.deliveredStatus !== 'success') {
-              return <StatusPaymentSuccess />
-            } else {
+
+            if(statusData?.deliveredStatus === 'failed'){
+              return <StatusDeliveredFailed />
+            }
+
+            if(statusData?.deliveredStatus === 'success'){
               return <StatusDeliveredSuccess />
             }
+
+            if(statusData?.paymentStatus === 'completed'){
+              return <StatusPaymentSuccess />
+            }
+            
+            return <QrCode order={order} />
           })()
         }
       </div>
@@ -151,6 +156,14 @@ function StatusDeliveredSuccess() {
   return (
     <div style={{ margin: '0.5em 0' }}>
       <h4 style={{ color: '#118AB2' }}>Produk berhasil dikirim</h4>
+    </div>
+  )
+}
+
+function StatusDeliveredFailed() {
+  return (
+    <div style={{ margin: '0.5em 0' }}>
+      <h4 style={{ color: '#D96868' }}>Produk gagal dikirim. Silahkan hubungi Admin</h4>
     </div>
   )
 }
