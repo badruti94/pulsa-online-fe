@@ -31,7 +31,7 @@ function ResetPassword() {
 
   return (<main className='container' style={{ marginTop: '5%' }}>
     <article style={{ maxWidth: '500px', margin: '0 auto' }}>
-      <h1>Verifikasi OTP Registrasi</h1>
+      <h1>Verifikasi OTP Reset Password</h1>
       {errorMsg && (
         <p style={{ color: 'red', textAlign: 'center' }}>
           <small>{errorMsg}</small>

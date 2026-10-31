@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-export const baseURL = 'http://localhost:3000';
+const FALLBACK_BASE_URL = 'http://localhost:3000';
+
+export const baseURL = import.meta.env.VITE_API_URL || FALLBACK_BASE_URL;
 const api = axios.create({
   baseURL,
 });

@@ -1,5 +1,5 @@
 import Layout from '../components/Layout';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import api, { baseURL } from '../../src/api/axios';
 import { QRCodeSVG } from 'qrcode.react';
@@ -116,7 +116,7 @@ function OrderDetail() {
               return <StatusPaymentSuccess />
             }
             
-            return <QrCode order={order} />
+            return <QrCode order={order} orderId={order.id ?? id} />
           })()
         }
       </div>
@@ -126,16 +126,108 @@ function OrderDetail() {
 }
 
 
-function QrCode({ order }) {
+function QrCode({ order, orderId }) {
+  const qrWrapperRef = useRef(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+
+  const handleDownloadQr = async () => {
+    const svgElement = qrWrapperRef.current?.querySelector('svg');
+
+    if (!svgElement) {
+      setDownloadError('QR belum tersedia untuk diunduh.');
+      return;
+    }
+
+    setIsDownloading(true);
+    setDownloadError('');
+
+    let svgObjectUrl = '';
+    let pngObjectUrl = '';
+
+    try {
+      const size = Number(svgElement.getAttribute('width')) || 200;
+
+      const svgClone = svgElement.cloneNode(true);
+      svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svgClone.setAttribute('width', String(size));
+      svgClone.setAttribute('height', String(size));
+      svgClone.removeAttribute('style');
+
+      svgObjectUrl = URL.createObjectURL(
+        new Blob([new XMLSerializer().serializeToString(svgClone)], {
+          type: 'image/svg+xml;charset=utf-8',
+        }),
+      );
+
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('QR gagal dirender menjadi gambar'));
+        img.src = svgObjectUrl;
+      });
+
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      const pngBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('PNG gagal dibuat dari canvas'))),
+          'image/png',
+        );
+      });
+
+      pngObjectUrl = URL.createObjectURL(pngBlob);
+
+      const link = document.createElement('a');
+      link.href = pngObjectUrl;
+      link.download = `order-${orderId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setDownloadError(`Gagal mengunduh QR: ${err.message}`);
+    } finally {
+      if (svgObjectUrl) URL.revokeObjectURL(svgObjectUrl);
+      if (pngObjectUrl) setTimeout(() => URL.revokeObjectURL(pngObjectUrl), 10000);
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <>
-      <div style={{ padding: '10px', background: 'white', borderRadius: '8px', display: 'inline-block' }}>
+      <div
+        ref={qrWrapperRef}
+        style={{ padding: '10px', background: 'white', borderRadius: '8px', display: 'inline-block' }}
+      >
         <QRCodeSVG
           value={order.payment_number}
           size={200}
+          marginSize={4}
           style={{ height: 'auto', maxWidth: '100%', width: '100%' }}
         />
       </div>
+
+      <button
+        type="button"
+        onClick={handleDownloadQr}
+        disabled={isDownloading}
+        style={{ width: 'auto', margin: 0 }}
+      >
+        {isDownloading ? 'Menyiapkan QR...' : 'Unduh QR (PNG)'}
+      </button>
+
+      {downloadError && (
+        <small style={{ color: 'red' }}>{downloadError}</small>
+      )}
+
       <small>
         Bayar sebelum {new Date(order.expired_at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}
       </small>
