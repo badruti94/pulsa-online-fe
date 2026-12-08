@@ -2,13 +2,13 @@ import Layout from '../components/Layout';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../src/api/axios';
+import { toast } from '../toast';
 
 function OrderList() {
   const [orders, setOrders] = useState([]);
   const [categories, setCategories] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, totalPages: 1 });
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
 
   const [categoryName, setCategoryName] = useState('');
@@ -27,7 +27,6 @@ function OrderList() {
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
-    setErrorMsg('');
     try {
       const params = {
         page,
@@ -44,7 +43,7 @@ function OrderList() {
       setOrders(res.data.data.items || []);
       setMeta(res.data.data.meta || { page: 1, limit: 10, totalPages: 1 });
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal memuat daftar pesanan');
+      toast.error(err.response?.data?.message || 'Gagal memuat daftar pesanan');
     } finally {
       setLoading(false);
     }
@@ -102,7 +101,6 @@ function OrderList() {
 
       <br />
 
-      {errorMsg && <p style={{ color: 'red' }}>{errorMsg}</p>}
 
       {loading ? <p>Memuat data pesanan...</p> : (
         <div>
@@ -137,7 +135,7 @@ function OrderList() {
           Sebelumnya
         </button>
         <span style={{ margin: '0 10px' }}>
-          Halaman {meta.page} dari {meta.totalPages}
+          Halaman {meta.page} dari {Math.max(meta.totalPages || 0, 1)}
         </span>
         <button
           disabled={page >= meta.totalPages}

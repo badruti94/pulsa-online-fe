@@ -2,6 +2,7 @@ import Layout from '../components/Layout';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import api, { baseURL } from '../../src/api/axios';
+import { toast } from '../toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { io } from 'socket.io-client';
 
@@ -10,14 +11,15 @@ function OrderDetail() {
   const [order, setOrder] = useState(null);
   const [statusData, setStatusData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [failedStatus, setFailedStatus] = useState(false);
+  const hasToastedStatus = useRef(false);
 
   const fetchOrderDetail = useCallback(async () => {
     try {
       const res = await api.get(`orders/${id}`);
       setOrder(res.data.data);
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal memuat detail pesanan');
+      toast.error(err.response?.data?.message || 'Gagal memuat detail pesanan');
     }
   }, [id]);
 
@@ -25,8 +27,15 @@ function OrderDetail() {
     try {
       const res = await api.get(`orders/${id}/status`);
       setStatusData(res.data.data);
+      setFailedStatus(false);
+      hasToastedStatus.current = false;
     } catch (err) {
       console.error('Gagal mengambil status order:', err);
+      setFailedStatus(true);
+      if (!hasToastedStatus.current) {
+        hasToastedStatus.current = true;
+        toast.error('Status pesanan gagal diperbarui — mencoba lagi otomatis.');
+      }
     }
   }, [id]);
 
@@ -39,10 +48,9 @@ function OrderDetail() {
 
     initData();
 
-    const userId = localStorage.getItem('userId');
     const socket = io(baseURL, {
-      extraHeaders: {
-        'user_id': userId,
+      auth: {
+        token: localStorage.getItem('token'),
       },
       autoConnect: true,
     })
@@ -53,19 +61,28 @@ function OrderDetail() {
       fetchOrderStatus();
     });
 
+    const interval = setInterval(() => {
+      fetchOrderStatus();
+    }, 5000);
+
     return () => {
+      clearInterval(interval);
       socket.disconnect();
     };
   }, [id, fetchOrderDetail, fetchOrderStatus]);
 
   if (loading) return <Layout><div>Memuat detail pesanan...</div></Layout>;
-  if (errorMsg) return <Layout><div style={{ color: 'red' }}>{errorMsg}</div></Layout>;
   if (!order) return <Layout><div>Pesanan tidak ditemukan.</div></Layout>;
 
   return (
     <Layout>
 
       <h3 style={{ textAlign: 'center' }}>Detail Pesanan</h3>
+      {failedStatus && (
+        <p style={{ color: '#b91c1c', textAlign: 'center' }}>
+          Status terakhir gagal diambil dari server; status di bawah mungkin belum terbaru.
+        </p>
+      )}
       <table style={{ maxWidth: '700px', marginTop: '4em' }}>
         <tbody>
           <tr>
@@ -129,18 +146,16 @@ function OrderDetail() {
 function QrCode({ order, orderId }) {
   const qrWrapperRef = useRef(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState('');
 
   const handleDownloadQr = async () => {
     const svgElement = qrWrapperRef.current?.querySelector('svg');
 
     if (!svgElement) {
-      setDownloadError('QR belum tersedia untuk diunduh.');
+      toast.error('QR belum tersedia untuk diunduh.');
       return;
     }
 
     setIsDownloading(true);
-    setDownloadError('');
 
     let svgObjectUrl = '';
     let pngObjectUrl = '';
@@ -193,7 +208,7 @@ function QrCode({ order, orderId }) {
       link.click();
       link.remove();
     } catch (err) {
-      setDownloadError(`Gagal mengunduh QR: ${err.message}`);
+      toast.error(`Gagal mengunduh QR: ${err.message}`);
     } finally {
       if (svgObjectUrl) URL.revokeObjectURL(svgObjectUrl);
       if (pngObjectUrl) setTimeout(() => URL.revokeObjectURL(pngObjectUrl), 10000);
@@ -224,9 +239,6 @@ function QrCode({ order, orderId }) {
         {isDownloading ? 'Menyiapkan QR...' : 'Unduh QR (PNG)'}
       </button>
 
-      {downloadError && (
-        <small style={{ color: 'red' }}>{downloadError}</small>
-      )}
 
       <small>
         Bayar sebelum {new Date(order.expired_at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}

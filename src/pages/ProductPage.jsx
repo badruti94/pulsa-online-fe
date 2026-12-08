@@ -1,14 +1,42 @@
 import './ProductPage.css'
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { toast } from '../toast';
 import api from '../api/axios';
 import Layout from '../components/Layout';
 
 
 function ProductPage() {
   const [searchParams] = useSearchParams();
-  const type = searchParams.get('type');
-  const categoryId = searchParams.get('categoryId');
+  const typeFromUrl = searchParams.get('type');
+  const categoryIdFromUrl = searchParams.get('categoryId');
+
+  const [type, setType] = useState(typeFromUrl ?? '');
+  const [categoryId, setCategoryId] = useState(categoryIdFromUrl ?? '');
+
+  useEffect(() => {
+    if (typeFromUrl) {
+      setType(typeFromUrl);
+      setCategoryId(categoryIdFromUrl ?? '');
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('categories');
+        const first = (res.data?.data ?? [])[0];
+        if (!cancelled && first) {
+          setType(first.slug ?? '');
+          setCategoryId(first.id ?? '');
+        }
+      } catch { /* empty */ }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [typeFromUrl, categoryIdFromUrl]);
 
   const navigate = useNavigate();
 
@@ -18,7 +46,6 @@ function ProductPage() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [orderLoading, setOrderLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
 
 
   const handleSelect = (item) => {
@@ -32,7 +59,6 @@ function ProductPage() {
     if (!noHp) return;
 
     setLoadingProducts(true);
-    setErrorMsg('');
     setProducts([]);
     setSelectedProduct(null);
 
@@ -43,7 +69,7 @@ function ProductPage() {
 
       setProducts(res.data.data || []);
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal mengambil daftar layanan');
+      toast.error(err.response?.data?.message || 'Gagal mengambil daftar layanan');
     } finally {
       setLoadingProducts(false);
     }
@@ -51,12 +77,16 @@ function ProductPage() {
 
   const handleOrder = async () => {
     if (!selectedProduct) {
-      alert('Pilih salah satu layanan terlebih dahulu');
+      toast.info('Pilih salah satu layanan terlebih dahulu');
       return;
     }
 
+    const confirmed = window.confirm(
+      `Buat pesanan?\n\n${selectedProduct.name} (${selectedProduct.code})\nNomor: ${noHp}\nHarga: Rp${Number(selectedProduct.price).toLocaleString('id-ID')}`,
+    );
+    if (!confirmed) return;
+
     setOrderLoading(true);
-    setErrorMsg('');
 
     try {
       const payload = {
@@ -72,7 +102,7 @@ function ProductPage() {
       const orderId = res.data.data.orderId;
       navigate(`/orders/${orderId}`);
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal membuat pesanan');
+      toast.error(err.response?.data?.message || 'Gagal membuat pesanan');
     } finally {
       setOrderLoading(false);
     }
@@ -81,7 +111,6 @@ function ProductPage() {
   return (
     <Layout>
       <div>
-        {errorMsg && <p style={{ color: 'red' }}>{errorMsg}</p>}
         <article style={{ maxWidth: '700px', margin: '3em auto' }}>
           <form onSubmit={handleCheckProducts}>
             <fieldset>
@@ -105,6 +134,10 @@ function ProductPage() {
         </article>
 
         <hr />
+
+        {!loadingProducts && products.length === 0 && (
+          <p>Belum ada layanan. Masukkan nomor tujuan lalu tekan tombol cek layanan.</p>
+        )}
 
         {products.length > 0 && (
           <>

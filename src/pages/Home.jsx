@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../src/api/axios';
 import Layout from '../components/Layout';
+import { toast } from '../toast';
 
 function Home() {
   const [categories, setCategories] = useState([]);
@@ -15,8 +16,8 @@ function Home() {
       .then((response) => {
         setCategories(response.data.data);
       })
-      .catch((error) => {
-        console.error("Gagal mengambil data kategori:", error);
+      .catch(() => {
+        toast.error('Gagal mengambil data kategori');
       });
   }, []);
 
@@ -35,6 +36,9 @@ function Home() {
       <h3>Daftar Produk PPOB</h3>
 
       <div className='product-grid'>
+        {categories.length === 0 && (
+          <p>Belum ada kategori yang bisa ditampilkan.</p>
+        )}
         {categories.map((category) => (
           <article
             key={category.id}

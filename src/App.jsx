@@ -9,6 +9,7 @@ import OrderDetail from './pages/OrderDetail';
 import OrderList from './pages/OrderList';
 import ProductPage from './pages/ProductPage';
 import AdminCategory from './pages/AdminCategory';
+import ToastHost from './components/ToastHost';
 
 const PrivateRoute = ({ children }) => {
   const token = localStorage.getItem('token');
@@ -18,8 +19,19 @@ const AdminRoute = ({ children }) => {
   const token = localStorage.getItem('token');
   const role = localStorage.getItem('role');
 
-  return token && role === 'admin' ? children : <Navigate to="/login" />
-}
+  if (!token) return <Navigate to="/login" />;
+
+  if (role !== 'admin')
+    return (
+      <div style={{ maxWidth: '600px', margin: '4em auto', textAlign: 'center' }}>
+        <h2>Akses ditolak</h2>
+        <p>Halaman ini hanya untuk admin. Akun yang sedang masuk tidak punya akses.</p>
+        <a href="/">Kembali ke halaman utama</a>
+      </div>
+    );
+
+  return children;
+};
 
 function App() {
   return (
@@ -37,6 +49,7 @@ function App() {
         <Route path="/categories" element={<AdminRoute><AdminCategory /></AdminRoute>} />
 
       </Routes>
+      <ToastHost />
     </BrowserRouter>
   );
 }
