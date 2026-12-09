@@ -3,7 +3,20 @@
 Frontend (React + Vite) untuk aplikasi PPOB/pulsa **pulsa-online**. Aplikasi ini memuat daftar kategori produk, menampilkan daftar layanan dari backend, membuat pesanan, menampilkan QRIS untuk pembayaran, dan memantau status pesanan secara realtime.
 
 > **Status proyek: portofolio / belajar, bukan aplikasi produksi.**
-> Tidak ada test otomatis di repo ini, tidak ada pipeline deployment, dan tidak ada proses pembayaran live di dalam repo ini. Halaman pembayaran hanya menampilkan `payment_number` (payload QRIS) yang dikirim backend; proses pembayaran sesungguhnya terjadi di luar repo ini.
+> Tidak ada test otomatis di repo ini, tidak ada pipeline deployment di dalam repo (build demo di-deploy manual di Vercel), dan tidak ada proses pembayaran live di dalam repo ini. Halaman pembayaran hanya menampilkan `payment_number` (payload QRIS) yang dikirim backend; proses pembayaran sesungguhnya terjadi di luar repo ini.
+
+## Demo live
+
+| Bagian | URL |
+| --- | --- |
+| Demo aplikasi | https://pulsa-online-fe.vercel.app/ |
+| Backend yang dipakai build demo | https://pulsa-online.sapaai.prod.page (nilai `VITE_API_URL` saat build) |
+| Payment simulator | https://payment-simulator-toko-buku-2-alm1.vercel.app/ |
+| Halaman portofolio | https://badruti94.github.io/ |
+
+Backend demo tidur saat tidak ada trafik (membalas `503` dari host-nya sampai dibuka di
+browser), jadi percobaan pertama bisa gagal memuat daftar produk atau membuat order.
+
 
 ---
 
